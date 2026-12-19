@@ -1,0 +1,42 @@
+name: Build SolarCrates
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobierz kod z repozytorium
+        uses: actions/checkout@v4
+
+      - name: Skonfiguruj Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Zbuduj plugin (Maven)
+        run: mvn clean package
+
+      - name: Prześlij gotowy plik .jar (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: SolarCrates-1.21.4
+          path: target/SolarCrates-*.jar
+          if-no-files-found: error
+
+      - name: Utwórz GitHub Release (dla tagów v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: target/SolarCrates-*.jar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
